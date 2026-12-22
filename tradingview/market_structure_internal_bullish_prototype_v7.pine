@@ -116,6 +116,7 @@ var float mhWickHigh = na
 var float mhWickLow = na
 var int mlBar = na
 var float mlWickLow = na
+var int pullbackStartBar = na
 var int confirmedMlBar = na
 var float confirmedMlLow = na
 var bool mcPending = false
@@ -123,10 +124,11 @@ var int lastDrawnSwingBar = na
 var float lastDrawnSwingPrice = na
 var int lastDrawnSwingType = 0
 
-// Accept a new stopping-high as a candidate only while no pullback attempt is active.
+// Accept a new stopping-high only when waiting for the first reference or a post-MC
+// reference. Never replace the active confirmed ML while waiting for MC.
 // A candidate remains invisible until its pullback is confirmed by MB.
-if barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and (state == 0 or state == 3 or state == 4)
-    if state == 0 or na(mhBar) or newPivotBar > mhBar
+if barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and (state == 0 or state == 4)
+    if state == 0 or (state == 4 and newPivotBar > confirmedMlBar)
         mhBar := newPivotBar
         mhWickHigh := newPivotHigh
         mhWickLow := newPivotLow
@@ -135,6 +137,7 @@ if barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and (state == 0
 if barstate.isconfirmed and state == 1 and not na(mhBar) and bar_index > mhBar
     if low < mhWickLow
         state := 2
+        pullbackStartBar := bar_index
         mlBar := bar_index
         mlWickLow := low
 
@@ -146,7 +149,9 @@ if barstate.isconfirmed and state == 2
 
     // MB is the horizontal line at the ORIGINAL MH candle wick High.
     // The breakout candle confirms the break; it does not define the MB price.
-    bool mbNow = high > mhWickHigh
+    // Do not infer the order of two boundary breaks on the same OHLC bar.
+    // The bar that first breaks the reference Low can only start the pullback.
+    bool mbNow = bar_index > pullbackStartBar and high > mhWickHigh
     if mbNow
         if showInternal
             label.new(mhBar, mhWickHigh, "MH", xloc=xloc.bar_index, style=label.style_label_down, color=color.white, textcolor=color.black, size=size.tiny)
@@ -167,14 +172,8 @@ if barstate.isconfirmed and state == 3 and not na(confirmedMlLow)
         mcPending := true
         state := 4
 
-// A subsequent valid bullish pullback can complete MC -> IDM.
-// The candidate reference is accepted from a later hidden stopping high.
-// The next MB event is separately drawn on that candidate MH wick level.
-if barstate.isconfirmed and state == 4 and newHiddenPivot and newPivotSide == 1 and newPivotBar > confirmedMlBar
-    mhBar := newPivotBar
-    mhWickHigh := newPivotHigh
-    mhWickLow := newPivotLow
-    state := 1
+// After MC, a later hidden stopping high may become the next candidate reference.
+// Its own Low break and a subsequent MB are still required before IDM is marked.
 
 // Note: bearish candidate/pullback validation, external structure, and all
 // unconfirmed symmetry remain deliberately out of this build.
