@@ -50,6 +50,9 @@ var float legExtremeLow = na
 var int hiddenPivotBar = na
 var float hiddenPivotPrice = na
 var int hiddenPivotSide = 0 // +1 = stopping high, -1 = stopping low
+var int firstAnchorBar = na
+var float firstAnchorPrice = na
+var int firstAnchorSide = 0 // +1 = high anchor, -1 = low anchor
 
 bool newHiddenPivot = false
 int newPivotBar = na
@@ -83,6 +86,9 @@ if barstate.isconfirmed
 
         if eventDirection != 0
             if candleDirection == 0
+                firstAnchorBar := compareBar
+                firstAnchorPrice := eventDirection == 1 ? compareLow : compareHigh
+                firstAnchorSide := eventDirection == 1 ? -1 : 1
                 candleDirection := eventDirection
                 legExtremeBar := bar_index
                 legExtremePrice := eventDirection == 1 ? high : low
@@ -124,45 +130,32 @@ if barstate.isconfirmed
 
 
 // -----------------------------------------------------------------------------
-// Diagnostic rendering: every confirmed Internal Candle stopping point is shown.
-// The first pivot is the opposite boundary of the initial comparison candle.
-// Later pivots are confirmed only when the opposite one-sided boundary break
-// arrives. MH/ML labels indicate pivot side only; they are NOT accepted structure.
+// Diagnostic rendering: show every confirmed Internal Candle stopping point.
+// The first anchor is the opposite boundary of the comparison candle that
+// preceded the first effective directional event. Later pivots are confirmed
+// by an opposite one-sided boundary break.
 // -----------------------------------------------------------------------------
 var int diagnosticLastPivotBar = na
 var float diagnosticLastPivotPrice = na
-
-if barstate.isconfirmed
-    if not na(newHiddenPivot) and newHiddenPivot and not na(newPivotBar) and not na(newPivotPrice)
-        if na(diagnosticLastPivotBar)
-            // Normally initialized on the first directional event below.
-            diagnosticLastPivotBar := newPivotBar
-            diagnosticLastPivotPrice := newPivotPrice
-        else
-            if showZigzag
-                f_keep_line(line.new(diagnosticLastPivotBar, diagnosticLastPivotPrice, newPivotBar, newPivotPrice, xloc=xloc.bar_index, color=zigzagColor, width=zigzagWidth))
-            if showPivotLabels
-                bool isHighPivot = newPivotSide == 1
-                f_keep_label(label.new(newPivotBar, newPivotPrice, isHighPivot ? "MH?" : "ML?", xloc=xloc.bar_index, yloc=yloc.price, style=isHighPivot ? label.style_label_down : label.style_label_up, color=isHighPivot ? highPivotColor : lowPivotColor, textcolor=color.white, size=size.tiny))
-            diagnosticLastPivotBar := newPivotBar
-            diagnosticLastPivotPrice := newPivotPrice
-
-// Initialize and render the first zigzag anchor when direction is first established.
-// It is the opposite wick boundary of the comparison candle that precedes the
-// first directional movement. This anchor is also provisional.
 var bool initialAnchorDrawn = false
-if barstate.isconfirmed and candleDirection != 0 and not initialAnchorDrawn and not na(compareBar)
-    // compareBar has already advanced on this bar; use the bar immediately before
-    // the first effective event as the initial reference anchor.
-    int anchorBar = compareBar - 1
-    if anchorBar >= 0
-        float anchorPrice = candleDirection == 1 ? low[bar_index - anchorBar] : high[bar_index - anchorBar]
-        bool anchorIsLow = candleDirection == 1
-        diagnosticLastPivotBar := anchorBar
-        diagnosticLastPivotPrice := anchorPrice
-        if showPivotLabels
-            f_keep_label(label.new(anchorBar, anchorPrice, anchorIsLow ? "ML?" : "MH?", xloc=xloc.bar_index, yloc=yloc.price, style=anchorIsLow ? label.style_label_up : label.style_label_down, color=anchorIsLow ? lowPivotColor : highPivotColor, textcolor=color.white, size=size.tiny))
-        initialAnchorDrawn := true
 
-// NOTE: all MH?/ML? marks in this diagnostic are deliberately provisional.
-// The user's next annotated screenshot will identify which pivots are correct.
+if barstate.isconfirmed and not initialAnchorDrawn and not na(firstAnchorBar)
+    diagnosticLastPivotBar := firstAnchorBar
+    diagnosticLastPivotPrice := firstAnchorPrice
+    if showPivotLabels
+        bool firstIsLow = firstAnchorSide == -1
+        f_keep_label(label.new(firstAnchorBar, firstAnchorPrice, firstIsLow ? "ML?" : "MH?", xloc=xloc.bar_index, yloc=yloc.price, style=firstIsLow ? label.style_label_up : label.style_label_down, color=firstIsLow ? lowPivotColor : highPivotColor, textcolor=color.white, size=size.tiny))
+    initialAnchorDrawn := true
+
+if barstate.isconfirmed and newHiddenPivot and not na(newPivotBar) and not na(newPivotPrice)
+    if not na(diagnosticLastPivotBar)
+        if showZigzag
+            f_keep_line(line.new(diagnosticLastPivotBar, diagnosticLastPivotPrice, newPivotBar, newPivotPrice, xloc=xloc.bar_index, color=zigzagColor, width=zigzagWidth))
+        if showPivotLabels
+            bool isHighPivot = newPivotSide == 1
+            f_keep_label(label.new(newPivotBar, newPivotPrice, isHighPivot ? "MH?" : "ML?", xloc=xloc.bar_index, yloc=yloc.price, style=isHighPivot ? label.style_label_down : label.style_label_up, color=isHighPivot ? highPivotColor : lowPivotColor, textcolor=color.white, size=size.tiny))
+    diagnosticLastPivotBar := newPivotBar
+    diagnosticLastPivotPrice := newPivotPrice
+
+// NOTE: MH?/ML? marks are provisional pivot-side tags only. They do not assert
+// that every Internal Candle stopping point belongs to the actual structure.
