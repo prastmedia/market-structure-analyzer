@@ -50,6 +50,15 @@ if barstate.isconfirmed
         bool insideOrContained = not brokeAbove and not brokeBelow
         bool brokeBoth = brokeAbove and brokeBelow
 
+        // Track the active leg's true price extreme on every candle, including
+        // contained candles. This calculation remains invisible on the chart.
+        if movementDirection == 1 and (na(legExtremePrice) or high >= legExtremePrice)
+            legExtremePrice := high
+            legExtremeBar := bar_index
+        if movementDirection == -1 and (na(legExtremePrice) or low <= legExtremePrice)
+            legExtremePrice := low
+            legExtremeBar := bar_index
+
         if insideOrContained
             insideBarCount += 1
             // Keep the active comparison candle. Inside bars are skipped.
