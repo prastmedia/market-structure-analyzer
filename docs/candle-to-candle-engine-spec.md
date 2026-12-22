@@ -122,3 +122,42 @@ These assumptions are testable hypotheses for this first prototype, not a claim 
 - Whether any extra or missing swing legs appear.
 
 The Pine script has been committed to GitHub but has not been compiled or validated in TradingView by the developer environment. The user's chart test is required before proceeding to External Structure.
+
+
+## Clarification from owner: pivot sequence is not Internal Structure
+
+The owner reviewed the TradingView result and confirmed that the detected turning-point sequence is the **internal-candle movement pattern**. Its stopping-point pattern is correct, but it is **not** the Market Structure zigzag.
+
+Therefore:
+- Do not call the candle-to-candle turning-point sequence "Internal Structure".
+- Do not draw that sequence on the chart.
+- Do not show its labels, markers, status panel, or diagnostic zigzag during normal use.
+- Keep its calculation hidden and use its turning points as input data for the actual Internal Structure classifier.
+
+## Actual Internal Structure layer
+
+The next visible structure must classify the hidden movement points using the owner's structure rules:
+- MH = Minor High;
+- ML = Minor Low;
+- MB = Minor BOS, confirming a valid pullback;
+- MC = Minor CHoCH;
+- IDM = Inducement, formed only after at least one MC followed by one MB.
+
+For the confirmed bullish internal pullback:
+1. A reference candle provides candidate MH.
+2. When a later candle breaks the Low of the reference MH candle, begin tracking candidate ML.
+3. Candidate ML is the lowest Low after that break and before MB.
+4. A temporary upward retracement does not freeze ML while the reference MH High remains unbroken; a new lower Low updates candidate ML.
+5. MB occurs when price breaks the High of the original reference MH candle.
+6. At MB, the pullback is valid and ML is confirmed.
+7. Breaking the last valid ML is MC. MC remains MC until a valid pullback is confirmed by MB; only then can it become IDM.
+
+The chart's visible Internal Structure zigzag and labels must be built from this classifier, not from simply connecting every hidden candle-movement stopping point.
+
+The bearish pullback mirror and any unconfirmed symmetry remain out of scope until explicitly confirmed. External Structure is a later layer derived from validated internal events.
+
+## Updated prototype role
+
+File: `tradingview/market_structure_internal_structure_prototype_v6.pine`
+
+This file is now a hidden calculation prototype only. It intentionally draws no internal-candle zigzag, labels, markers, or status panel. It is not yet the visible Internal Structure indicator. Do not use its lack of chart drawings as a failure: the next implementation stage is the MH/ML/MB/MC/IDM classifier.
