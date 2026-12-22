@@ -144,7 +144,7 @@ if barstate.isconfirmed and not initialAnchorDrawn and not na(firstAnchorBar)
     diagnosticLastPivotPrice := firstAnchorPrice
     if showPivotLabels
         bool firstIsLow = firstAnchorSide == -1
-        f_keep_label(label.new(firstAnchorBar, firstAnchorPrice, firstIsLow ? "ML?" : "MH?", xloc=xloc.bar_index, yloc=yloc.price, style=firstIsLow ? label.style_label_up : label.style_label_down, color=firstIsLow ? lowPivotColor : highPivotColor, textcolor=color.white, size=size.tiny))
+        f_keep_label(label.new(firstAnchorBar, firstAnchorPrice, firstIsLow ? "ML" : "MH", xloc=xloc.bar_index, yloc=yloc.price, style=firstIsLow ? label.style_label_up : label.style_label_down, color=firstIsLow ? lowPivotColor : highPivotColor, textcolor=color.white, size=size.tiny))
     initialAnchorDrawn := true
 
 if barstate.isconfirmed and newHiddenPivot and not na(newPivotBar) and not na(newPivotPrice)
@@ -153,7 +153,7 @@ if barstate.isconfirmed and newHiddenPivot and not na(newPivotBar) and not na(ne
             f_keep_line(line.new(diagnosticLastPivotBar, diagnosticLastPivotPrice, newPivotBar, newPivotPrice, xloc=xloc.bar_index, color=zigzagColor, width=zigzagWidth))
         if showPivotLabels
             bool isHighPivot = newPivotSide == 1
-            f_keep_label(label.new(newPivotBar, newPivotPrice, isHighPivot ? "MH?" : "ML?", xloc=xloc.bar_index, yloc=yloc.price, style=isHighPivot ? label.style_label_down : label.style_label_up, color=isHighPivot ? highPivotColor : lowPivotColor, textcolor=color.white, size=size.tiny))
+            f_keep_label(label.new(newPivotBar, newPivotPrice, isHighPivot ? "MH" : "ML", xloc=xloc.bar_index, yloc=yloc.price, style=isHighPivot ? label.style_label_down : label.style_label_up, color=isHighPivot ? highPivotColor : lowPivotColor, textcolor=color.white, size=size.tiny))
     diagnosticLastPivotBar := newPivotBar
     diagnosticLastPivotPrice := newPivotPrice
 
