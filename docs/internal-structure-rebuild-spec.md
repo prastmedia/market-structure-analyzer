@@ -256,3 +256,10 @@ Commit `635c88ea6725f816b220d6dcc786a1b519b5e006` adds chronological replay to t
 This is a technical correction to delayed pivot processing, not proof that candidate selection is complete. The prototype still uses a provisional hidden stopping-high as the initial/post-MC MH candidate. The owner has explicitly stated that not every Internal Candle stopping point is MH/ML; therefore this selector must still be reconciled against the fixed annotated Internal Structure path before the script can be offered as a validated chart-test build.
 
 Static source review is not Pine compilation. TradingView compilation and visual comparison remain outstanding.
+
+
+## Implementation update — bounded replay history
+
+Commit `e5adb3a9fbb5d6643d290496d394cdb2891c4fe2` declares a 5,000-bar history buffer and accepts a delayed hidden pivot only when its replay window fits within that bound. A candidate outside the available replay window is rejected rather than partially replayed. This is a fail-closed safeguard against invalid historical indexing and false structural confirmation; it does not resolve candidate-MH selection.
+
+The source still requires an actual TradingView compile check. No claim of Pine compilation is made here.
