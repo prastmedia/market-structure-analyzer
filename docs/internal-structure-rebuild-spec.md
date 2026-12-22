@@ -181,3 +181,25 @@ Thus MB is the break of the relevant prior internal swing level, while the oppos
 For the bearish direction, this clarification confirms the MB line's geometric placement and the role of ML as the broken level / MH as pullback high. It does not by itself authorize inventing any additional bearish candle-reference, candidate-update, MC, or IDM lifecycle details beyond the owner's separately confirmed examples and rules.
 
 All breaks remain strict wick penetrations. In an uptrend, High must exceed MH; in a downtrend, Low must fall below ML. Equality/touch is not a break.
+
+## Critical owner correction — MB is the horizontal break line itself
+
+The owner corrected the prior illustrations/wording: the green dashed horizontal line is the **MB (Minor BOS) line itself**. The MB text must identify that horizontal line, not float beside the breakout candle or be used as a label for the candle's wick.
+
+Exact placement:
+
+- **Internal Structure uptrend:** the MB line is horizontal at the exact wick High of the MH candle. MB is confirmed when a later candle's wick High strictly penetrates above that MH wick High.
+- **Internal Structure downtrend:** the MB line is horizontal at the exact wick Low of the ML candle. MB is confirmed when a later candle's wick Low strictly penetrates below that ML wick Low.
+
+The line's price coordinate is the original swing wick level, not the breakout candle's High/Low, body, close, or pullback point. The breakout candle is the event that confirms the line has been broken; it does not define a new MB line.
+
+The pullback point remains separate:
+- Uptrend: ML is the pullback low.
+- Downtrend: MH is the pullback high.
+
+Draw MB as a horizontal dashed level from the relevant swing wick price. Place the MB text on/along that horizontal line so the annotation clearly names the line. Do not place the MB text at the breakout candle wick as if that wick itself were the MB line.
+
+Strict wick conditions:
+- Uptrend: `high > mhWickHigh`.
+- Downtrend: `low < mlWickLow`.
+- Equality/touch alone is not a break.
