@@ -1,0 +1,168 @@
+//@version=6
+indicator("Market Structure Analyzer — Internal Candle Diagnostic v8", shorttitle="MSA IC Diagnostic v8", overlay=true, max_lines_count=500, max_labels_count=500, max_bars_back=5000)
+
+// DIAGNOSTIC BUILD ONLY — NOT THE FINAL MARKET STRUCTURE INDICATOR.
+// Displays every confirmed Internal Candle stopping point so the owner can
+// manually identify which candidate points are true MH/ML and which are not.
+// Labels MH/ML here are provisional pivot-side tags, not validated structure.
+
+string G_VIEW = "Internal Candle Diagnostic"
+bool showZigzag = input.bool(true, "Show Internal Candle Zigzag", group=G_VIEW)
+bool showPivotLabels = input.bool(true, "Show MH / ML on every pivot", group=G_VIEW)
+color zigzagColor = input.color(color.aqua, "Zigzag color", group=G_VIEW)
+color highPivotColor = input.color(color.red, "MH candidate color", group=G_VIEW)
+color lowPivotColor = input.color(color.lime, "ML candidate color", group=G_VIEW)
+int zigzagWidth = input.int(2, "Zigzag width", minval=1, maxval=4, group=G_VIEW)
+int keepObjects = input.int(450, "Maximum retained lines / labels", minval=50, maxval=450, group=G_VIEW)
+
+var array<line> diagnosticLines = array.new_line()
+var array<label> diagnosticLabels = array.new_label()
+
+f_keep_line(line id) =>
+    array.push(diagnosticLines, id)
+    if array.size(diagnosticLines) > keepObjects
+        line.delete(array.shift(diagnosticLines))
+    id
+
+f_keep_label(label id) =>
+    array.push(diagnosticLabels, id)
+    if array.size(diagnosticLabels) > keepObjects
+        label.delete(array.shift(diagnosticLabels))
+    id
+
+// -----------------------------------------------------------------------------
+// Internal Candle movement engine — same High/Low logic as the v7 prototype.
+// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Hidden Internal Candle engine.
+// Reads strict wick breaks against the last effective comparison candle.
+// Inside bars do not replace that comparison candle.
+// Both-side breaks follow the established direction; unknown direction is not guessed.
+// -----------------------------------------------------------------------------
+var int candleDirection = 0
+var int compareBar = na
+var float compareHigh = na
+var float compareLow = na
+var int legExtremeBar = na
+var float legExtremePrice = na
+var float legExtremeHigh = na
+var float legExtremeLow = na
+var int hiddenPivotBar = na
+var float hiddenPivotPrice = na
+var int hiddenPivotSide = 0 // +1 = stopping high, -1 = stopping low
+
+bool newHiddenPivot = false
+int newPivotBar = na
+float newPivotPrice = na
+int newPivotSide = 0
+float newPivotHigh = na
+float newPivotLow = na
+
+if barstate.isconfirmed
+    if na(compareBar)
+        compareBar := bar_index
+        compareHigh := high
+        compareLow := low
+    else
+        bool brokeHigh = high > compareHigh
+        bool brokeLow = low < compareLow
+        bool brokeBoth = brokeHigh and brokeLow
+        int eventDirection = brokeBoth ? candleDirection : brokeHigh ? 1 : brokeLow ? -1 : 0
+
+        // Track the extreme of the active movement, including inside bars.
+        if candleDirection == 1 and (na(legExtremePrice) or high > legExtremePrice)
+            legExtremePrice := high
+            legExtremeBar := bar_index
+            legExtremeHigh := high
+            legExtremeLow := low
+        if candleDirection == -1 and (na(legExtremePrice) or low < legExtremePrice)
+            legExtremePrice := low
+            legExtremeBar := bar_index
+            legExtremeHigh := high
+            legExtremeLow := low
+
+        if eventDirection != 0
+            if candleDirection == 0
+                candleDirection := eventDirection
+                legExtremeBar := bar_index
+                legExtremePrice := eventDirection == 1 ? high : low
+                legExtremeHigh := high
+                legExtremeLow := low
+            else if eventDirection == candleDirection
+                if candleDirection == 1 and (na(legExtremePrice) or high > legExtremePrice)
+                    legExtremePrice := high
+                    legExtremeBar := bar_index
+                    legExtremeHigh := high
+                    legExtremeLow := low
+                if candleDirection == -1 and (na(legExtremePrice) or low < legExtremePrice)
+                    legExtremePrice := low
+                    legExtremeBar := bar_index
+                    legExtremeHigh := high
+                    legExtremeLow := low
+            else
+                // Opposite one-sided break confirms the previous Internal Candle stopping point.
+                newHiddenPivot := true
+                newPivotBar := legExtremeBar
+                newPivotPrice := legExtremePrice
+                newPivotSide := candleDirection
+                newPivotHigh := legExtremeHigh
+                newPivotLow := legExtremeLow
+                hiddenPivotBar := legExtremeBar
+                hiddenPivotPrice := legExtremePrice
+                hiddenPivotSide := candleDirection
+
+                candleDirection := eventDirection
+                legExtremeBar := bar_index
+                legExtremePrice := eventDirection == 1 ? high : low
+                legExtremeHigh := high
+                legExtremeLow := low
+
+            // Only effective directional events replace the comparison candle.
+            compareBar := bar_index
+            compareHigh := high
+            compareLow := low
+
+
+// -----------------------------------------------------------------------------
+// Diagnostic rendering: every confirmed Internal Candle stopping point is shown.
+// The first pivot is the opposite boundary of the initial comparison candle.
+// Later pivots are confirmed only when the opposite one-sided boundary break
+// arrives. MH/ML labels indicate pivot side only; they are NOT accepted structure.
+// -----------------------------------------------------------------------------
+var int diagnosticLastPivotBar = na
+var float diagnosticLastPivotPrice = na
+
+if barstate.isconfirmed
+    if not na(newHiddenPivot) and newHiddenPivot and not na(newPivotBar) and not na(newPivotPrice)
+        if na(diagnosticLastPivotBar)
+            // Normally initialized on the first directional event below.
+            diagnosticLastPivotBar := newPivotBar
+            diagnosticLastPivotPrice := newPivotPrice
+        else
+            if showZigzag
+                f_keep_line(line.new(diagnosticLastPivotBar, diagnosticLastPivotPrice, newPivotBar, newPivotPrice, xloc=xloc.bar_index, color=zigzagColor, width=zigzagWidth))
+            if showPivotLabels
+                bool isHighPivot = newPivotSide == 1
+                f_keep_label(label.new(newPivotBar, newPivotPrice, isHighPivot ? "MH?" : "ML?", xloc=xloc.bar_index, yloc=yloc.price, style=isHighPivot ? label.style_label_down : label.style_label_up, color=isHighPivot ? highPivotColor : lowPivotColor, textcolor=color.white, size=size.tiny))
+            diagnosticLastPivotBar := newPivotBar
+            diagnosticLastPivotPrice := newPivotPrice
+
+// Initialize and render the first zigzag anchor when direction is first established.
+// It is the opposite wick boundary of the comparison candle that precedes the
+// first directional movement. This anchor is also provisional.
+var bool initialAnchorDrawn = false
+if barstate.isconfirmed and candleDirection != 0 and not initialAnchorDrawn and not na(compareBar)
+    // compareBar has already advanced on this bar; use the bar immediately before
+    // the first effective event as the initial reference anchor.
+    int anchorBar = compareBar - 1
+    if anchorBar >= 0
+        float anchorPrice = candleDirection == 1 ? low[bar_index - anchorBar] : high[bar_index - anchorBar]
+        bool anchorIsLow = candleDirection == 1
+        diagnosticLastPivotBar := anchorBar
+        diagnosticLastPivotPrice := anchorPrice
+        if showPivotLabels
+            f_keep_label(label.new(anchorBar, anchorPrice, anchorIsLow ? "ML?" : "MH?", xloc=xloc.bar_index, yloc=yloc.price, style=anchorIsLow ? label.style_label_up : label.style_label_down, color=anchorIsLow ? lowPivotColor : highPivotColor, textcolor=color.white, size=size.tiny))
+        initialAnchorDrawn := true
+
+// NOTE: all MH?/ML? marks in this diagnostic are deliberately provisional.
+// The user's next annotated screenshot will identify which pivots are correct.
