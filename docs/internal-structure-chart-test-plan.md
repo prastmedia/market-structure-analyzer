@@ -78,3 +78,14 @@ Record:
 ## Important limitation
 
 A Pine Script v6 source inspection is not a TradingView compile. This repository's current v7 remains experimental until both TradingView smoke testing and OHLC-based structural acceptance are complete.
+
+## Stage C1 — owner-confirmed visual golden reference (2026-12-23)
+
+Use `docs/internal-structure-annotated-reference-2026-12-23.md` as the authoritative visual reference supplied and confirmed by the owner.
+
+- All un-crossed MH/ML points are positive examples and must be retained.
+- All MH/ML points marked with a red X are negative examples and must be rejected.
+- Match the annotated MB, MC, and MC (IDM) levels/events.
+- Preserve the validated Internal Candle OHLC and zigzag engine; do not modify it while changing the selector.
+
+This stage establishes visual classification examples, but the screenshot does not contain exact timestamped OHLC. Do not claim exact candle/price matching until the corresponding XAU/USD OANDA H1 OHLC export has been compared. The selector remains experimental until both visual topology and exact anchor/price checks pass.
