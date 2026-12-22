@@ -129,13 +129,27 @@ Until separately confirmed, do not implement:
 - assumptions about equal High/Low anchors;
 - invented intrabar ordering when one candle crosses multiple levels.
 
-## Candidate MH selection — implementation gate
+## Candidate swing selection — clarified owner rule
 
-This remains the critical unresolved input to the confirmed bullish state machine.
+The hidden Internal Candle stopping points are the source of potential Internal Structure swing locations. They are candidates, not automatically confirmed MH or ML.
 
-The previous prototype selected MH directly from a hidden movement-direction reversal. That is not accepted. The candidate reference candle must be selected according to the owner's actual Internal Structure sequence and examples, not by relabeling each Internal Candle pivot.
+The correct conceptual pipeline is:
 
-Until that selector is unambiguously specified and validated, code may implement and unit-test the downstream pullback state machine using explicitly supplied reference-candle events, but it must not claim to be a complete automatic Internal Structure classifier or publish speculative MH points.
+1. Hidden Internal Candle identifies candle-to-candle movement and its stopping points.
+2. Each relevant stopping point becomes a potential MH or ML candidate according to its side/location in the movement sequence.
+3. The Internal Structure rules then test that candidate against the owner's conditions: reference-candle boundaries, pullback trigger, MB confirmation, valid ML, MC, and IDM lifecycle.
+4. Only candidates that satisfy the required conditions are promoted to confirmed Internal Structure points and drawn in the visible white zigzag.
+5. Candidates that fail or have not yet completed their required confirmation remain unconfirmed and must not be drawn as confirmed structure.
+
+Therefore:
+- Do not draw every Internal Candle stopping point as MH/ML.
+- Do not discard stopping points as irrelevant merely because they are not themselves confirmed structure; retain them as candidate inputs for classification.
+- Do not derive MH from a generic direction-reversal shortcut. Candidate eligibility comes from the hidden stopping-point sequence, while confirmation comes from the Internal Structure rules.
+- The bullish reference-candle pullback sequence remains exactly as defined above: preserve the original reference candle; start tracking candidate ML after its Low is broken; keep updating the lowest Low until MB breaks that original candle's High; then confirm ML.
+- MC remains MC until a later valid pullback is confirmed by MB; only then is the MC-to-IDM condition satisfied.
+
+The detailed conditions for rejecting/retaining each candidate must be encoded from the owner's supplied annotated examples. Where an example does not establish a rule, do not invent one or infer a bearish mirror. Keep that case explicitly unresolved rather than silently promoting a candidate.
+
 
 ## Validation requirements
 
