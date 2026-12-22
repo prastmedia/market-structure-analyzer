@@ -1,5 +1,5 @@
 //@version=6
-indicator("Market Structure Analyzer — Internal Structure Rebuild v7", shorttitle="MSA Internal v7", overlay=true, max_lines_count=500, max_labels_count=500)
+indicator("Market Structure Analyzer — Internal Structure Rebuild v7", shorttitle="MSA Internal v7", overlay=true, max_lines_count=500, max_labels_count=500, max_bars_back=5000)
 
 // REBUILD / EXPERIMENTAL
 // Hidden calculation: Internal Candle stopping points. Never drawn.
@@ -125,7 +125,7 @@ var int lastProcessedBar = na
 
 // Accept only a stopping-high candidate while waiting for the first reference
 // or for a new reference after MC. Never replace an active confirmed ML.
-bool acceptCandidate = barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and (state == 0 or state == 4) and (state == 0 or (not na(mcEventBar) and newPivotBar > mcEventBar))
+// Pine historical indexing is bounded. Reject an anchor whose replay window\n// exceeds the declared history rather than risk an out-of-range read or a\n// partial replay that could fabricate a structure confirmation.\nbool replayWindowAvailable = not na(newPivotBar) and bar_index >= newPivotBar and bar_index - newPivotBar <= 4999\nbool acceptCandidate = barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and replayWindowAvailable and (state == 0 or state == 4) and (state == 0 or (not na(mcEventBar) and newPivotBar > mcEventBar))
 if acceptCandidate
     mhBar := newPivotBar
     mhWickHigh := newPivotHigh
