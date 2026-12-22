@@ -203,3 +203,18 @@ Strict wick conditions:
 - Uptrend: `high > mhWickHigh`.
 - Downtrend: `low < mlWickLow`.
 - Equality/touch alone is not a break.
+
+
+## Visual reference clarification — owner chart, XAU/USD H1 (23 Dec 2026)
+
+The owner's annotated chart demonstrates that the white Internal Candle path and the visible Internal Structure are different layers, even where a selected anchor happens to coincide with a hidden stopping point.
+
+Read the annotated chart as follows:
+
+- The white thin zigzag is the hidden Internal Candle movement path shown manually for explanation only. Its every turning point is not an MH or ML.
+- The candles marked MH and ML are selected structure-reference candles. Their actual wick High/Low values are the structural anchors; do not substitute the nearest white-line vertex or a candle body/close.
+- The horizontal green dashed level marked MB is tied to the selected reference swing wick level. It is not a new pivot at the breakout candle.
+- Only selected and rule-confirmed MH/ML anchors belong to the visible Internal Structure zigzag. Intermediate Internal Candle turns that do not qualify remain excluded from the visible structure.
+- A visible Internal Structure leg must therefore be reconstructed from the classified OHLC anchor candles and their validation events, not copied from the hidden movement polyline.
+
+This screenshot is a visual distinction reference. It does not supply exact timestamp/OHLC values in machine-readable form, nor does it authorize inventing additional candidate-selection conditions not established by the written owner rules. Exact candidate selection must continue to be checked against the candle boundaries and the sequence of Low/High breaks.
