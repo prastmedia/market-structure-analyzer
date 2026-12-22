@@ -19,7 +19,6 @@ services:
       retries: 10
     networks:
       - msa_internal
-
   api:
     build:
       context: .
@@ -35,18 +34,28 @@ services:
       DB_NAME: ${DB_NAME:-market_structure_analyzer}
       DB_USER: ${DB_USER:-msa_app}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
-    ports:
-      - "${API_PORT:-3000}:3000"
+    expose:
+      - "3000"
     depends_on:
       database:
         condition: service_healthy
     networks:
       - msa_internal
-
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: msa-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+    networks:
+      - msa_internal
 volumes:
   msa_mariadb_data:
     name: msa_mariadb_data
-
 networks:
   msa_internal:
     name: msa_internal
