@@ -198,3 +198,16 @@ The hidden candle-to-candle sequence itself is not drawn. Only MH, ML, MB, MC, a
 8. Send screenshots showing the full sequence and enough candles on both sides.
 
 Do not use this experimental script for live trading decisions. It is a logic-validation build only.
+
+## Rebuild decision — supersedes the first visible prototype
+
+The first visible bullish prototype at
+`tradingview/market_structure_internal_bullish_prototype_v6.pine`
+is a rejected experiment. Do not continue it by incremental patching. In particular, its method of promoting a hidden movement-direction reversal directly to MH is not accepted.
+
+The current implementation contract is now maintained in:
+`docs/internal-structure-rebuild-spec.md`
+
+That contract separates the confirmed bullish pullback state machine from the still-unresolved candidate-MH selector. The downstream state machine may be implemented and tested against explicit reference-candle events, but the indicator must not claim complete automatic Internal Structure classification or draw speculative MH points until the selector is grounded in the owner's actual annotated examples.
+
+External Structure remains blocked until visible Internal Structure has been validated.
