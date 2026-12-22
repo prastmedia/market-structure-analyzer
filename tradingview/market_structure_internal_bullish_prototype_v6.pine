@@ -9,6 +9,7 @@ indicator("Market Structure Analyzer — Internal Structure Bullish Prototype", 
 string G_VIEW = "Internal Structure Display"
 bool showStructure = input.bool(true, "Show Internal Structure", group=G_VIEW)
 bool showLabels = input.bool(true, "Show MH / ML / MB / MC / IDM labels", group=G_VIEW)
+bool showTestStatus = input.bool(true, "Show test status panel", group=G_VIEW)
 color bullColor = input.color(color.yellow, "Bullish structure color", group=G_VIEW)
 int structureWidth = input.int(2, "Structure line width", minval=1, maxval=4, group=G_VIEW)
 
@@ -62,6 +63,7 @@ if barstate.isconfirmed
         // Track leg extremes across every bar, including inside bars.
         if moveDir == 1 and (na(legExtreme) or high >= legExtreme)
             legExtreme := high
+            legExtremeCandleLow := low
             legExtremeBar := bar_index
         if moveDir == -1 and (na(legExtreme) or low <= legExtreme)
             legExtreme := low
@@ -110,10 +112,12 @@ if barstate.isconfirmed
                 if moveDir == 0
                     moveDir := eventDir
                     legExtreme := eventDir == 1 ? high : low
+                    legExtremeCandleLow := low
                     legExtremeBar := bar_index
                 else if eventDir == moveDir
                     if moveDir == 1 and high >= legExtreme
                         legExtreme := high
+                        legExtremeCandleLow := low
                         legExtremeBar := bar_index
                     if moveDir == -1 and low <= legExtreme
                         legExtreme := low
@@ -130,6 +134,7 @@ if barstate.isconfirmed
                     // A low pivot is only used as an internal movement anchor here.
                     moveDir := eventDir
                     legExtreme := eventDir == 1 ? high : low
+                    legExtremeCandleLow := low
                     legExtremeBar := bar_index
 
                 refBar := bar_index
@@ -137,3 +142,16 @@ if barstate.isconfirmed
                 refLow := low
 
 // No plots, markers, or lines for the hidden candle-to-candle layer.
+
+var table testPanel = table.new(position.top_right, 2, 4, border_width=1)
+if barstate.islast and showTestStatus
+    table.cell(testPanel, 0, 0, "MSA BULL TEST", bgcolor=color.rgb(25, 35, 52), text_color=color.white)
+    table.cell(testPanel, 1, 0, "STATUS", bgcolor=color.rgb(25, 35, 52), text_color=color.white)
+    table.cell(testPanel, 0, 1, "Movement")
+    table.cell(testPanel, 1, 1, moveDir == 1 ? "UP" : moveDir == -1 ? "DOWN" : "WAIT")
+    table.cell(testPanel, 0, 2, "Structure")
+    table.cell(testPanel, 1, 2, state == 0 ? "WAIT MH" : state == 1 ? "WAIT MH LOW BREAK" : state == 2 ? "TRACK ML / WAIT MB" : state == 3 ? "WAIT MC" : "MC / WAIT IDM")
+    table.cell(testPanel, 0, 3, "MH reference")
+    table.cell(testPanel, 1, 3, na(mhHigh) ? "NOT SET" : str.tostring(mhHigh, format.mintick))
+else if barstate.islast
+    table.clear(testPanel, 0, 0, 1, 3)
