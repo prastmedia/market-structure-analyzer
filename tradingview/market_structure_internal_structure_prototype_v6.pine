@@ -1,9 +1,9 @@
 //@version=6
-indicator("Market Structure Analyzer — Internal Structure Prototype", shorttitle="MSA Internal Structure", overlay=true, max_lines_count=300)
+indicator("Market Structure Analyzer — Hidden Internal Candle Engine", shorttitle="MSA Internal Candle Engine", overlay=true, max_lines_count=10)
 
-// EXPERIMENTAL: validates the hidden candle-to-candle movement layer and
-// displays ONLY confirmed Internal Structure swing legs.
-// The underlying internal-candle sequence is never drawn or labeled.
+// EXPERIMENTAL: calculates the hidden candle-to-candle movement layer.
+// It intentionally draws NO internal-candle zigzag, labels, markers, or panel.
+// This is an input layer for the later MH/ML/MB/MC/IDM structure engine.
 //
 // Owner-confirmed foundations:
 // - Read High/Low, never candle color.
@@ -16,12 +16,7 @@ indicator("Market Structure Analyzer — Internal Structure Prototype", shorttit
 // the owner's manually read chart before extending it to External Structure.
 
 string GROUP_VIEW = "Display"
-bool showInternalStructure = input.bool(true, "Show Internal Structure zigzag", group=GROUP_VIEW)
-int lineWidth = input.int(2, "Zigzag width", minval=1, maxval=4, group=GROUP_VIEW)
-color structureColor = input.color(color.white, "Zigzag color", group=GROUP_VIEW)
-
-string GROUP_TEST = "Test"
-bool showStatus = input.bool(true, "Show engine status", group=GROUP_TEST)
+// No chart display controls: internal-candle movement must remain hidden.
 
 // Direction: +1 = upward movement, -1 = downward movement, 0 = not initialized.
 var int movementDirection = 0
@@ -91,9 +86,6 @@ if barstate.isconfirmed
                         legExtremeBar := bar_index
                 else
                     // Opposite one-sided break confirms the prior leg's endpoint.
-                    if not na(lastPivotBar) and not na(legExtremeBar) and showInternalStructure
-                        line.new(lastPivotBar, lastPivotPrice, legExtremeBar, legExtremePrice, xloc=xloc.bar_index, extend=extend.none, color=structureColor, width=lineWidth)
-
                     lastPivotBar := legExtremeBar
                     lastPivotPrice := legExtremePrice
                     movementDirection := eventDirection
@@ -109,16 +101,3 @@ if barstate.isconfirmed
 
             // If both boundaries broke before direction initialization, keep the
             // previous reference and wait for an unambiguous one-sided event.
-
-var table statusPanel = table.new(position.top_right, 2, 5, border_width=1)
-if barstate.islast and showStatus
-    table.cell(statusPanel, 0, 0, "MSA INTERNAL", bgcolor=color.rgb(25, 35, 52), text_color=color.white)
-    table.cell(statusPanel, 1, 0, "TEST ENGINE", bgcolor=color.rgb(25, 35, 52), text_color=color.white)
-    table.cell(statusPanel, 0, 1, "Movement")
-    table.cell(statusPanel, 1, 1, movementDirection == 1 ? "UP" : movementDirection == -1 ? "DOWN" : "WAIT")
-    table.cell(statusPanel, 0, 2, "Inside bars")
-    table.cell(statusPanel, 1, 2, str.tostring(insideBarCount))
-    table.cell(statusPanel, 0, 3, "Dual breaks")
-    table.cell(statusPanel, 1, 3, str.tostring(dualBreakCount))
-    table.cell(statusPanel, 0, 4, "Reversals")
-    table.cell(statusPanel, 1, 4, str.tostring(reversalCount))
