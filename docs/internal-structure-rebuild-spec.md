@@ -1,0 +1,156 @@
+# Internal Structure — Rebuild Specification
+
+## Status and purpose
+
+This document is the implementation contract for rebuilding the visible Internal Structure layer. The previous bullish prototype is experimental and must not be treated as a valid implementation. Its method of selecting MH from a simple hidden movement-direction reversal is rejected.
+
+The implementation is staged:
+1. Hidden Internal Candle calculation.
+2. Visible Internal Structure classification and zigzag.
+3. External Structure, only after the Internal Structure layer is validated.
+
+The hidden Internal Candle sequence must never be drawn or exposed as chart labels, markers, zigzag, or a diagnostic panel in normal use.
+
+## Vocabulary
+
+- MH = Minor High.
+- ML = Minor Low.
+- MB = Minor BOS; confirmation of a valid pullback.
+- MC = Minor CHoCH.
+- IDM = Inducement.
+- HIGH VALID and LOW VALID = validated external levels.
+- BOS = external break of structure.
+- RC = Real CHoCH.
+
+Do not introduce alternative swing labels.
+
+## Source-derived foundations
+
+From the owner's candle-reading guide:
+- Read High and Low boundaries, not candle body color.
+- An inside bar is ignored in movement ordering.
+- Order outside-bar movement and identify the reversal candle as a stopping point.
+- A candle that breaks both boundaries follows the already established movement direction.
+- OHLC cannot disclose the chronological order of both extremes inside one historical candle.
+- Strict wick penetration is required: High > reference High or Low < reference Low. A touch is not a break.
+
+The resulting hidden stopping-point sequence is named Internal Candle. It is calculation input only.
+
+From the owner's Market Structure diagram:
+- Internal Structure is distinct from External Structure.
+- MH and ML are the visible internal swing classifications.
+- MB confirms a valid pullback.
+- MC is a minor change of character.
+- IDM requires at least one MC followed by at least one MB.
+- External HIGH / LOW validation, BOS, and RC belong to the later External Structure layer.
+
+## Confirmed bullish pullback contract
+
+The bullish pullback is implemented only as described below. Do not infer a bearish mirror.
+
+### Reference and pullback
+
+A reference candle is selected by the Internal Structure classifier as the candidate MH reference. The exact candidate-selection rule must be supplied by the validated structure sequence; it must not be replaced by simply promoting every hidden Internal Candle high pivot to MH.
+
+Once the reference candle is established:
+
+1. Preserve its bar index, High, and Low for the entire pullback attempt.
+2. The pullback begins only when a later candle strictly breaks the reference candle Low.
+3. From that break onward, track the lowest Low as the candidate ML.
+4. Continue updating candidate ML whenever a lower Low occurs before MB. A temporary upward retracement does not freeze the candidate.
+5. MB occurs only when a later candle strictly breaks the High of the original reference candle.
+6. At MB, confirm the lowest tracked Low as ML.
+7. The original reference candle remains the MB threshold throughout the sequence; do not replace it with a later candle or a temporary retracement candle.
+
+### After confirmation
+
+- The confirmed ML is the active valid Minor Low for the bullish internal sequence.
+- A strict wick break below that confirmed ML produces MC.
+- MC remains MC; distance or elapsed bars do not convert it into IDM.
+- Only a subsequent valid pullback confirmed by MB after MC can satisfy the MC-then-MB requirement and validate IDM.
+- Keep the MC event and the later MB confirmation as separate events. Do not label the initial MC candle as IDM.
+
+## Deterministic event ordering
+
+For each confirmed chart bar, evaluate events in a stable order:
+
+1. Read the hidden Internal Candle output and current Internal Structure state.
+2. If waiting for the pullback trigger, test the original reference candle Low using strict penetration.
+3. If pullback tracking is active, update candidate ML with the current Low before evaluating MB. This ensures a new lower Low on the MB bar is not lost.
+4. Test MB against the original reference candle High using strict penetration.
+5. On MB, confirm the candidate ML and close that pullback attempt.
+6. If an already-confirmed ML is active and no same-bar state transition makes the comparison ambiguous, test for MC by strict penetration below that level.
+7. Store events with their bar index and source reference so later classification cannot silently rewrite historical anchors.
+
+A single OHLC bar can cross multiple relevant levels. OHLC alone cannot reveal the order of intrabar crossings. The implementation must not fabricate a sequence of intrabar events. Ambiguous same-bar combinations must be handled conservatively and documented in code; they must not create both a confirmed pullback and a subsequent break event in an invented order.
+
+## State model for the confirmed bullish path
+
+The following states describe the confirmed part of the algorithm. They do not decide candidate-MH selection.
+
+- WAIT_REFERENCE: no candidate MH reference has been accepted.
+- WAIT_REFERENCE_LOW_BREAK: candidate reference exists; wait for strict break below its Low.
+- TRACK_PULLBACK_LOW: reference Low has broken; track the lowest Low until MB.
+- WAIT_MC: MB confirmed ML; wait for strict break below that ML.
+- MC_PENDING_VALID_PULLBACK: MC occurred; wait for a new valid pullback and its MB confirmation.
+- IDM_CONFIRMED: MC has been followed by a valid MB; mark the associated event as IDM according to the diagram's classification.
+
+State transitions:
+- WAIT_REFERENCE -> WAIT_REFERENCE_LOW_BREAK only when the classifier accepts a candidate MH reference.
+- WAIT_REFERENCE_LOW_BREAK -> TRACK_PULLBACK_LOW on Low < reference Low.
+- TRACK_PULLBACK_LOW -> WAIT_MC on High > original reference High; confirm ML at the lowest Low tracked since the trigger.
+- WAIT_MC -> MC_PENDING_VALID_PULLBACK on Low < confirmed ML.
+- MC_PENDING_VALID_PULLBACK -> IDM_CONFIRMED only after a subsequent valid pullback is confirmed by MB.
+- A new MC after a later valid structure cycle begins a new pending validation cycle; do not erase earlier confirmed events.
+
+## Visible chart contract
+
+The chart must show only the actual Internal Structure:
+- white zigzag connecting classified MH and ML points;
+- MH and ML labels at their classified swing anchors;
+- MB, MC, and IDM labels at their respective event bars/levels, where appropriate.
+
+The chart must not show:
+- Internal Candle zigzag;
+- per-candle movement labels or markers;
+- hidden engine pivots;
+- debugging/status panels in the normal indicator.
+
+Do not draw speculative points as confirmed structure. If the candidate MH has not been established by the classifier, do not draw an MH label or structure leg.
+
+## Explicit exclusions
+
+Until separately confirmed, do not implement:
+- bearish pullback symmetry;
+- bearish MC/IDM lifecycle assumptions;
+- external uptrend/downtrend symmetry;
+- HIGH VALID / LOW VALID selection;
+- external BOS or RC;
+- assumptions about equal High/Low anchors;
+- invented intrabar ordering when one candle crosses multiple levels.
+
+## Candidate MH selection — implementation gate
+
+This remains the critical unresolved input to the confirmed bullish state machine.
+
+The previous prototype selected MH directly from a hidden movement-direction reversal. That is not accepted. The candidate reference candle must be selected according to the owner's actual Internal Structure sequence and examples, not by relabeling each Internal Candle pivot.
+
+Until that selector is unambiguously specified and validated, code may implement and unit-test the downstream pullback state machine using explicitly supplied reference-candle events, but it must not claim to be a complete automatic Internal Structure classifier or publish speculative MH points.
+
+## Validation requirements
+
+Before the script is offered for chart testing:
+1. Verify strict wick comparisons and no equality-as-break behavior.
+2. Verify the original reference candle remains fixed throughout the pullback.
+3. Verify candidate ML keeps updating through temporary upward retracements.
+4. Verify MB is impossible before the original reference High is strictly penetrated.
+5. Verify the lowest Low before MB becomes confirmed ML.
+6. Verify MC is triggered only by breaking the confirmed ML.
+7. Verify IDM requires a later valid MB after MC.
+8. Verify no hidden Internal Candle drawing or diagnostic display exists.
+9. Verify no unsupported bearish or External Structure behavior has slipped into the build.
+10. Inspect the full Pine source for compile-time hazards; TradingView compilation still requires an actual chart test.
+
+## Prototype disposition
+
+`tradingview/market_structure_internal_bullish_prototype_v6.pine` is a rejected first-pass experiment. Rebuild the logic rather than incrementally patching its state transitions and pivot-derived MH selection. Keep it clearly marked as experimental until replaced and validated.
