@@ -1,0 +1,174 @@
+//@version=6
+indicator("Market Structure Analyzer — Internal Structure Rebuild v7", shorttitle="MSA Internal v7", overlay=true, max_lines_count=500, max_labels_count=500)
+
+// REBUILD / EXPERIMENTAL
+// Hidden calculation: Internal Candle stopping points. Never drawn.
+// Visible classification: confirmed bullish pullback path only.
+// Bearish pullback lifecycle and External Structure are intentionally not inferred.
+
+string G_VIEW = "Internal Structure"
+bool showInternal = input.bool(true, "Show Internal Structure", group=G_VIEW)
+color internalColor = input.color(color.white, "Internal Structure color", group=G_VIEW)
+color mbColor = input.color(color.lime, "MB line color", group=G_VIEW)
+int lineWidth = input.int(2, "Structure width", minval=1, maxval=4, group=G_VIEW)
+int mbWidth = input.int(1, "MB width", minval=1, maxval=3, group=G_VIEW)
+
+// -----------------------------------------------------------------------------
+// Hidden Internal Candle engine.
+// Reads strict wick breaks against the last effective comparison candle.
+// Inside bars do not replace that comparison candle.
+// Both-side breaks follow the established direction; unknown direction is not guessed.
+// -----------------------------------------------------------------------------
+var int candleDirection = 0
+var int compareBar = na
+var float compareHigh = na
+var float compareLow = na
+var int legExtremeBar = na
+var float legExtremePrice = na
+var float legExtremeHigh = na
+var float legExtremeLow = na
+var int hiddenPivotBar = na
+var float hiddenPivotPrice = na
+var int hiddenPivotSide = 0 // +1 = stopping high, -1 = stopping low
+
+bool newHiddenPivot = false
+int newPivotBar = na
+float newPivotPrice = na
+int newPivotSide = 0
+
+if barstate.isconfirmed
+    if na(compareBar)
+        compareBar := bar_index
+        compareHigh := high
+        compareLow := low
+    else
+        bool brokeHigh = high > compareHigh
+        bool brokeLow = low < compareLow
+        bool brokeBoth = brokeHigh and brokeLow
+        int eventDirection = brokeBoth ? candleDirection : brokeHigh ? 1 : brokeLow ? -1 : 0
+
+        // Track the extreme of the active movement, including inside bars.
+        if candleDirection == 1 and (na(legExtremePrice) or high > legExtremePrice)
+            legExtremePrice := high
+            legExtremeBar := bar_index
+            legExtremeHigh := high
+            legExtremeLow := low
+        if candleDirection == -1 and (na(legExtremePrice) or low < legExtremePrice)
+            legExtremePrice := low
+            legExtremeBar := bar_index
+            legExtremeHigh := high
+            legExtremeLow := low
+
+        if eventDirection != 0
+            if candleDirection == 0
+                candleDirection := eventDirection
+                legExtremeBar := bar_index
+                legExtremePrice := eventDirection == 1 ? high : low
+                legExtremeHigh := high
+                legExtremeLow := low
+            else if eventDirection == candleDirection
+                if candleDirection == 1 and (na(legExtremePrice) or high > legExtremePrice)
+                    legExtremePrice := high
+                    legExtremeBar := bar_index
+                    legExtremeHigh := high
+                    legExtremeLow := low
+                if candleDirection == -1 and (na(legExtremePrice) or low < legExtremePrice)
+                    legExtremePrice := low
+                    legExtremeBar := bar_index
+                    legExtremeHigh := high
+                    legExtremeLow := low
+            else
+                // Opposite one-sided break confirms the previous Internal Candle stopping point.
+                newHiddenPivot := true
+                newPivotBar := legExtremeBar
+                newPivotPrice := legExtremePrice
+                newPivotSide := candleDirection
+                hiddenPivotBar := legExtremeBar
+                hiddenPivotPrice := legExtremePrice
+                hiddenPivotSide := candleDirection
+
+                candleDirection := eventDirection
+                legExtremeBar := bar_index
+                legExtremePrice := eventDirection == 1 ? high : low
+                legExtremeHigh := high
+                legExtremeLow := low
+
+            // Only effective directional events replace the comparison candle.
+            compareBar := bar_index
+            compareHigh := high
+            compareLow := low
+
+// -----------------------------------------------------------------------------
+// Internal Structure classifier.
+// Hidden stopping highs are candidate MH references, not automatically drawn MH.
+// Bullish rule: break candidate MH candle Low -> track lowest Low -> break the
+// ORIGINAL candidate MH wick High -> confirm ML and MB.
+// -----------------------------------------------------------------------------
+var int state = 0
+// 0 wait candidate MH; 1 candidate MH waiting for its Low break;
+// 2 track pullback low; 3 confirmed ML, wait MC; 4 MC pending next valid pullback.
+var int mhBar = na
+var float mhWickHigh = na
+var float mhWickLow = na
+var int mlBar = na
+var float mlWickLow = na
+var int confirmedMlBar = na
+var float confirmedMlLow = na
+var bool mcPending = false
+var int lastDrawnSwingBar = na
+var float lastDrawnSwingPrice = na
+var int lastDrawnSwingType = 0
+
+// Accept a new stopping-high as a candidate only while no pullback attempt is active.
+// A candidate remains invisible until its pullback is confirmed by MB.
+if barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and (state == 0 or state == 3 or state == 4)
+    if state == 0 or na(mhBar) or newPivotBar > mhBar
+        mhBar := newPivotBar
+        mhWickHigh := high[bar_index - newPivotBar]
+        mhWickLow := low[bar_index - newPivotBar]
+        state := 1
+
+if barstate.isconfirmed and state == 1 and not na(mhBar) and bar_index > mhBar
+    if low < mhWickLow
+        state := 2
+        mlBar := bar_index
+        mlWickLow := low
+
+if barstate.isconfirmed and state == 2
+    // Update the pullback extreme first, so a lower wick on the MB candle is retained.
+    if low < mlWickLow
+        mlWickLow := low
+        mlBar := bar_index
+
+    // MB is the horizontal line at the ORIGINAL MH candle wick High.
+    // The breakout candle confirms the break; it does not define the MB price.
+    bool mbNow = high > mhWickHigh
+    if mbNow
+        if showInternal
+            label.new(mhBar, mhWickHigh, "MH", xloc=xloc.bar_index, style=label.style_label_down, color=color.white, textcolor=color.black, size=size.tiny)
+            label.new(mlBar, mlWickLow, "ML", xloc=xloc.bar_index, style=label.style_label_up, color=color.white, textcolor=color.black, size=size.tiny)
+            line.new(mhBar, mhWickHigh, mlBar, mlWickLow, xloc=xloc.bar_index, color=internalColor, width=lineWidth)
+            line.new(mhBar, mhWickHigh, bar_index, mhWickHigh, xloc=xloc.bar_index, color=mbColor, width=mbWidth, style=line.style_dashed)
+            label.new(bar_index, mhWickHigh, "MB", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=mbColor, textcolor=color.black, size=size.tiny)
+        confirmedMlBar := mlBar
+        confirmedMlLow := mlWickLow
+        state := 3
+
+if barstate.isconfirmed and state == 3 and not na(confirmedMlLow)
+    if low < confirmedMlLow
+        if showInternal
+            label.new(bar_index, low, "MC", xloc=xloc.bar_index, style=label.style_label_up, color=color.orange, textcolor=color.black, size=size.tiny)
+        mcPending := true
+        state := 4
+
+// A subsequent valid bullish pullback can complete MC -> IDM.
+// The candidate reference is accepted from a later hidden stopping high.
+// The next MB event is separately drawn on that candidate MH wick level.
+if barstate.isconfirmed and state == 4 and newHiddenPivot and newPivotSide == 1 and newPivotBar > confirmedMlBar
+    mhBar := newPivotBar
+    mhWickHigh := high[bar_index - newPivotBar]
+    mhWickLow := low[bar_index - newPivotBar]
+    state := 1
+
+// Note: bearish candidate/pullback validation, external structure, and all
+// unconfirmed symmetry remain deliberately out of this build.
