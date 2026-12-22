@@ -161,3 +161,40 @@ The bearish pullback mirror and any unconfirmed symmetry remain out of scope unt
 File: `tradingview/market_structure_internal_structure_prototype_v6.pine`
 
 This file is now a hidden calculation prototype only. It intentionally draws no internal-candle zigzag, labels, markers, or status panel. It is not yet the visible Internal Structure indicator. Do not use its lack of chart drawings as a failure: the next implementation stage is the MH/ML/MB/MC/IDM classifier.
+
+
+## First visible Internal Structure test build (bullish sequence)
+
+Script: `tradingview/market_structure_internal_bullish_prototype_v6.pine`
+
+This is a first-pass experimental implementation of the confirmed bullish sequence only:
+- identify a candidate MH from the hidden candle-movement swing high;
+- begin tracking candidate ML after the Low of the original MH candle is broken;
+- keep updating candidate ML to the lowest Low until MB;
+- confirm ML when price strictly breaks the original MH candle High (MB);
+- detect MC when price strictly breaks the last confirmed ML;
+- after MC, a subsequent MB event is labeled IDM.
+
+The hidden candle-to-candle sequence itself is not drawn. Only MH, ML, MB, MC, and IDM-related structure marks/legs are intended to appear.
+
+### Known scope limitations
+
+- This is not the complete Internal Structure engine.
+- Only the bullish pullback path described and confirmed by the owner is attempted.
+- The bearish mirror is deliberately not assumed.
+- No External Structure, HIGH VALID, LOW VALID, BOS, or RC is implemented.
+- The first candidate-MH selection and visible line layout must be validated against the owner's chart markings.
+- The Pine script has not been compiled in TradingView by the development environment. The user must test compilation and report any error exactly.
+
+### TradingView test instructions
+
+1. Open XAU/USD (OANDA), timeframe H1.
+2. In Pine Editor, create a new script and paste the complete contents of `tradingview/market_structure_internal_bullish_prototype_v6.pine`.
+3. Save and Add to chart.
+4. Check that the script compiles. If it fails, send the full Pine error text and screenshot.
+5. Find a clear bullish internal sequence with candidate MH, break of the MH candle Low, a pullback that may make one or more lower lows, and then a wick break above the original MH candle High.
+6. Verify MH is placed at the candidate swing high, ML at the lowest Low before MB, and MB appears only after strict wick penetration above the original MH High.
+7. After ML is confirmed, find whether a later break below that ML produces MC. Check whether a later valid MB changes the status to IDM.
+8. Send screenshots showing the full sequence and enough candles on both sides.
+
+Do not use this experimental script for live trading decisions. It is a logic-validation build only.
