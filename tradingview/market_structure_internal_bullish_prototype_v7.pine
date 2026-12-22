@@ -35,6 +35,8 @@ bool newHiddenPivot = false
 int newPivotBar = na
 float newPivotPrice = na
 int newPivotSide = 0
+float newPivotHigh = na
+float newPivotLow = na
 
 if barstate.isconfirmed
     if na(compareBar)
@@ -83,6 +85,8 @@ if barstate.isconfirmed
                 newPivotBar := legExtremeBar
                 newPivotPrice := legExtremePrice
                 newPivotSide := candleDirection
+                newPivotHigh := legExtremeHigh
+                newPivotLow := legExtremeLow
                 hiddenPivotBar := legExtremeBar
                 hiddenPivotPrice := legExtremePrice
                 hiddenPivotSide := candleDirection
@@ -124,8 +128,8 @@ var int lastDrawnSwingType = 0
 if barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and (state == 0 or state == 3 or state == 4)
     if state == 0 or na(mhBar) or newPivotBar > mhBar
         mhBar := newPivotBar
-        mhWickHigh := high[bar_index - newPivotBar]
-        mhWickLow := low[bar_index - newPivotBar]
+        mhWickHigh := newPivotHigh
+        mhWickLow := newPivotLow
         state := 1
 
 if barstate.isconfirmed and state == 1 and not na(mhBar) and bar_index > mhBar
@@ -149,9 +153,11 @@ if barstate.isconfirmed and state == 2
             label.new(mlBar, mlWickLow, "ML", xloc=xloc.bar_index, style=label.style_label_up, color=color.white, textcolor=color.black, size=size.tiny)
             line.new(mhBar, mhWickHigh, mlBar, mlWickLow, xloc=xloc.bar_index, color=internalColor, width=lineWidth)
             line.new(mhBar, mhWickHigh, bar_index, mhWickHigh, xloc=xloc.bar_index, color=mbColor, width=mbWidth, style=line.style_dashed)
-            label.new(bar_index, mhWickHigh, "MB", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=mbColor, textcolor=color.black, size=size.tiny)
+            label.new(bar_index, mhWickHigh, mcPending ? "MB / IDM" : "MB", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=mbColor, textcolor=color.black, size=size.tiny)
         confirmedMlBar := mlBar
         confirmedMlLow := mlWickLow
+        if mcPending
+            mcPending := false
         state := 3
 
 if barstate.isconfirmed and state == 3 and not na(confirmedMlLow)
@@ -166,8 +172,8 @@ if barstate.isconfirmed and state == 3 and not na(confirmedMlLow)
 // The next MB event is separately drawn on that candidate MH wick level.
 if barstate.isconfirmed and state == 4 and newHiddenPivot and newPivotSide == 1 and newPivotBar > confirmedMlBar
     mhBar := newPivotBar
-    mhWickHigh := high[bar_index - newPivotBar]
-    mhWickLow := low[bar_index - newPivotBar]
+    mhWickHigh := newPivotHigh
+    mhWickLow := newPivotLow
     state := 1
 
 // Note: bearish candidate/pullback validation, external structure, and all
