@@ -103,10 +103,10 @@ if barstate.isconfirmed
             compareLow := low
 
 // -----------------------------------------------------------------------------
-// Internal Structure classifier.
-// Hidden stopping highs are candidate MH references, not automatically drawn MH.
-// Bullish rule: break candidate MH candle Low -> track lowest Low -> break the
-// ORIGINAL candidate MH wick High -> confirm ML and MB.
+// Internal Structure classifier with chronological historical replay.
+// A hidden stopping point is only a candidate. When its pivot is confirmed later,
+// replay every intervening OHLC candle from the candidate anchor forward so the
+// Low-break trigger, pullback extreme, MB and MC are not skipped.
 // -----------------------------------------------------------------------------
 var int state = 0
 // 0 wait candidate MH; 1 candidate MH waiting for its Low break;
@@ -121,73 +121,69 @@ var int confirmedMlBar = na
 var float confirmedMlLow = na
 var bool mcPending = false
 var int mcEventBar = na
-var int lastDrawnSwingBar = na
-var float lastDrawnSwingPrice = na
-var int lastDrawnSwingType = 0
+var int lastProcessedBar = na
 
-// Accept a new stopping-high only when waiting for the first reference or a post-MC
-// reference. Never replace the active confirmed ML while waiting for MC.
-// A candidate remains invisible until its pullback is confirmed by MB.
-if barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and (state == 0 or state == 4)
-    if state == 0 or (state == 4 and newPivotBar > confirmedMlBar)
-        mhBar := newPivotBar
-        mhWickHigh := newPivotHigh
-        mhWickLow := newPivotLow
-        state := 1
-
-if barstate.isconfirmed and state == 1 and not na(mhBar) and bar_index > mhBar
-    if low < mhWickLow
-        state := 2
-        pullbackStartBar := bar_index
-        mlBar := bar_index
-        mlWickLow := low
-
-if barstate.isconfirmed and state == 2
-    // A bar that creates a fresh pullback Low and breaks the MH High has
-    // unknowable intrabar ordering. Reject that ambiguous confirmation bar.
-    bool madeNewPullbackLow = low < mlWickLow
-    if madeNewPullbackLow
-        mlWickLow := low
-        mlBar := bar_index
-
-    // MB is the horizontal line at the ORIGINAL MH candle wick High.
-    // The breakout candle confirms the break; it does not define the MB price.
-    // Do not infer the order of two boundary breaks on the same OHLC bar.
-    // The trigger bar only starts the pullback; a later bar that makes a new
-    // pullback extreme while breaking MH is also ambiguous and cannot confirm MB.
-    bool mbNow = bar_index > pullbackStartBar and not madeNewPullbackLow and high > mhWickHigh
-    if mbNow
-        if showInternal
-            label.new(mhBar, mhWickHigh, "MH", xloc=xloc.bar_index, style=label.style_label_down, color=color.white, textcolor=color.black, size=size.tiny)
-            label.new(mlBar, mlWickLow, "ML", xloc=xloc.bar_index, style=label.style_label_up, color=color.white, textcolor=color.black, size=size.tiny)
-            line.new(mhBar, mhWickHigh, mlBar, mlWickLow, xloc=xloc.bar_index, color=internalColor, width=lineWidth)
-            line.new(mhBar, mhWickHigh, bar_index, mhWickHigh, xloc=xloc.bar_index, color=mbColor, width=mbWidth, style=line.style_dashed)
-            label.new(bar_index, mhWickHigh, mcPending ? "MB / IDM" : "MB", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=mbColor, textcolor=color.black, size=size.tiny)
-        confirmedMlBar := mlBar
-        confirmedMlLow := mlWickLow
-        if mcPending
-            mcPending := false
-        state := 3
-
-if barstate.isconfirmed and state == 3 and not na(confirmedMlLow)
-    if low < confirmedMlLow
-        if showInternal
-            label.new(bar_index, low, "MC", xloc=xloc.bar_index, style=label.style_label_up, color=color.orange, textcolor=color.black, size=size.tiny)
-        mcPending := true
-        mcEventBar := bar_index
-        state := 4
-
-// After MC, only a hidden stopping high whose actual pivot candle is later than
-// the MC event may become the next candidate reference. Its own Low break and a
-// subsequent, unambiguous MB are still required before IDM is marked.
-if barstate.isconfirmed and state == 4 and newHiddenPivot and newPivotSide == 1 and not na(mcEventBar) and newPivotBar > mcEventBar
+// Accept only a stopping-high candidate while waiting for the first reference
+// or for a new reference after MC. Never replace an active confirmed ML.
+bool acceptCandidate = barstate.isconfirmed and newHiddenPivot and newPivotSide == 1 and (state == 0 or state == 4) and (state == 0 or (not na(mcEventBar) and newPivotBar > mcEventBar))
+if acceptCandidate
     mhBar := newPivotBar
     mhWickHigh := newPivotHigh
     mhWickLow := newPivotLow
-    pullbackStartBar := na
     mlBar := na
     mlWickLow := na
+    pullbackStartBar := na
+    lastProcessedBar := newPivotBar
     state := 1
 
-// Note: bearish candidate/pullback validation, external structure, and all
-// unconfirmed symmetry remain deliberately out of this build.
+// Replay bars oldest-to-newest. barsAgo=0 is the current confirmed bar;
+// larger offsets are older candles. This is essential because a hidden pivot
+// is only emitted after a later reversal candle confirms it.
+if barstate.isconfirmed and not na(lastProcessedBar) and bar_index > lastProcessedBar
+    int replayCount = bar_index - lastProcessedBar
+    for step = 0 to replayCount - 1
+        int barsAgo = replayCount - step - 1
+        int eventBar = bar_index - barsAgo
+        float eventHigh = high[barsAgo]
+        float eventLow = low[barsAgo]
+
+        if state == 1 and eventBar > mhBar and eventLow < mhWickLow
+            state := 2
+            pullbackStartBar := eventBar
+            mlBar := eventBar
+            mlWickLow := eventLow
+
+        else if state == 2
+            bool madeNewPullbackLow = eventLow < mlWickLow
+            if madeNewPullbackLow
+                mlWickLow := eventLow
+                mlBar := eventBar
+
+            // Reject same-bar dual-event ambiguity: a bar making a fresh
+            // pullback low cannot also confirm MB from OHLC alone.
+            bool mbNow = eventBar > pullbackStartBar and not madeNewPullbackLow and eventHigh > mhWickHigh
+            if mbNow
+                if showInternal
+                    label.new(mhBar, mhWickHigh, "MH", xloc=xloc.bar_index, style=label.style_label_down, color=color.white, textcolor=color.black, size=size.tiny)
+                    label.new(mlBar, mlWickLow, "ML", xloc=xloc.bar_index, style=label.style_label_up, color=color.white, textcolor=color.black, size=size.tiny)
+                    line.new(mhBar, mhWickHigh, mlBar, mlWickLow, xloc=xloc.bar_index, color=internalColor, width=lineWidth)
+                    line.new(mhBar, mhWickHigh, eventBar, mhWickHigh, xloc=xloc.bar_index, color=mbColor, width=mbWidth, style=line.style_dashed)
+                    label.new(eventBar, mhWickHigh, mcPending ? "MB / IDM" : "MB", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=mbColor, textcolor=color.black, size=size.tiny)
+                confirmedMlBar := mlBar
+                confirmedMlLow := mlWickLow
+                if mcPending
+                    mcPending := false
+                state := 3
+
+        else if state == 3 and not na(confirmedMlLow) and eventLow < confirmedMlLow
+            if showInternal
+                label.new(eventBar, eventLow, "MC", xloc=xloc.bar_index, style=label.style_label_up, color=color.orange, textcolor=color.black, size=size.tiny)
+            mcPending := true
+            mcEventBar := eventBar
+            state := 4
+
+        lastProcessedBar := eventBar
+
+// The hidden Internal Candle path remains calculation-only. No hidden pivots,
+// diagnostic markers, or status panels are drawn. Bearish and External Structure
+// rules remain outside this bullish-only validation build.
