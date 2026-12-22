@@ -277,3 +277,10 @@ The connecting leg is emitted only at MB confirmation, not when a provisional MH
 Commit `5342b99dc7f36910aae1a28313aa5f17b138ccd3` adds bounded queues for visible Internal Structure lines and labels. The script retains at most 450 line objects and 450 label objects, deleting the oldest visible drawings when a queue exceeds its limit. This keeps the script below the declared TradingView object ceilings during long chart histories; it does not alter the underlying calculation state or promote provisional candidates.
 
 Static source inspection is not a Pine compiler. Candidate selection and chart matching remain unvalidated.
+
+
+## Implementation update — ambiguous reference-boundary candle rejection
+
+Commit `9dfdbe27b0e1b2ec7d75a5fcb3cb2bca6a854d74` updates the bullish prototype so a candle that, on the same OHLC bar, strictly breaches both the candidate MH Low and candidate MH High cancels that reference attempt. OHLC does not reveal which boundary was crossed first, so the bar is not allowed to start a pullback and implicitly assume a Low-first sequence. The classifier returns to its waiting state (preserving MC-pending status where applicable) rather than manufacturing an event order.
+
+This is a conservative event-ordering correction only. It does not solve the provisional MH candidate selector, supply the missing timestamped OHLC golden test, or constitute a TradingView compile result.
