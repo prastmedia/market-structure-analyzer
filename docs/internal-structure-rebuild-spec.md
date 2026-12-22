@@ -218,3 +218,25 @@ Read the annotated chart as follows:
 - A visible Internal Structure leg must therefore be reconstructed from the classified OHLC anchor candles and their validation events, not copied from the hidden movement polyline.
 
 This screenshot is a visual distinction reference. It does not supply exact timestamp/OHLC values in machine-readable form, nor does it authorize inventing additional candidate-selection conditions not established by the written owner rules. Exact candidate selection must continue to be checked against the candle boundaries and the sequence of Low/High breaks.
+
+
+## Owner correction — Internal Structure path is fixed by the annotated chart
+
+The owner clarified that the Internal Structure zigzag path/placement in the supplied XAU/USD H1 screenshot is already the fixed reference. The task is not to redesign that path or generate a new zigzag from arbitrary pivots.
+
+Implementation consequences:
+
+1. Treat the manually annotated Internal Structure zigzag as the target topology: its ordered swing anchors and connecting legs are the expected output.
+2. Treat the hidden Internal Candle turning points as a larger candidate set. Only a subset maps to the fixed Internal Structure MH/ML anchors.
+3. The classifier's job is to select the correct OHLC candle for each already-defined structural anchor. It must not promote every hidden turning point and must not move an anchor to a neighboring candle merely to make a generic pivot algorithm fit.
+4. Validate each selected anchor against that candle's actual wick High/Low and the subsequent structural event sequence (reference-boundary break, MB, MC, IDM).
+5. Non-selected Internal Candle turns remain hidden calculation data. They must not appear as visible MH/ML points or alter the fixed Internal Structure path.
+6. Preserve the order and topology of the owner's Internal Structure zigzag. A change in candidate-selection logic may change which hidden candidate is selected, but may not invent additional visible turns or remove an owner-marked structural turn.
+
+### Limits of the supplied screenshot
+
+The screenshot establishes the visual distinction and target path, but it does not provide an exportable OHLC series or exact bar timestamps for every manually marked anchor. Therefore it is suitable as a visual acceptance reference, not as a numeric golden-test dataset. Do not fabricate exact OHLC values from pixels. For deterministic automated regression tests, obtain the chart's OHLC export or a timestamped list of marked anchor candles and their High/Low values.
+
+### Candidate selector implementation rule
+
+Do not use a generic "every reversal is a swing" rule. Build a mapping stage that consumes hidden Internal Candle stopping points and accepts only the candidate candle that satisfies the fixed Internal Structure sequence. The selected candidate must be retained as the original reference candle for the full pullback attempt. Its wick boundaries remain immutable until the corresponding MB/MC lifecycle closes.
