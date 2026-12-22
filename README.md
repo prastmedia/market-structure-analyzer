@@ -55,12 +55,18 @@ Web application for automatic market-structure analysis across Forex, Crypto, an
 
 - Exact bearish mirror of the bullish internal pullback sequence.
 - Deterministic handling when an outside bar breaks both boundaries.
-- Whether MB, MC, BOS, and RC use wick penetration or candle close.
+- Break boundaries use wick penetration (owner-confirmed); strict penetration is required, touching alone is not a break.
 - Equal highs/lows and duplicate same-price anchors.
 - Exact zigzag anchor choice across consecutive outside bars.
 - Exact external uptrend-to-downtrend reversal symmetry.
 - Market-data provider, credentials, and licensing.
 - TradingView integration approach.
+
+## TradingView indicator prototype
+
+- Pine Script v6 prototype: `tradingview/market_structure_analyzer_v6.pine`.
+- Development and validation notes: `docs/pine-script-development.md`.
+- Current prototype validates wick boundary breaks only; it is not yet the completed automatic structure engine.
 
 ## Proposed technology (subject to validation)
 
