@@ -284,3 +284,11 @@ Static source inspection is not a Pine compiler. Candidate selection and chart m
 Commit `9dfdbe27b0e1b2ec7d75a5fcb3cb2bca6a854d74` updates the bullish prototype so a candle that, on the same OHLC bar, strictly breaches both the candidate MH Low and candidate MH High cancels that reference attempt. OHLC does not reveal which boundary was crossed first, so the bar is not allowed to start a pullback and implicitly assume a Low-first sequence. The classifier returns to its waiting state (preserving MC-pending status where applicable) rather than manufacturing an event order.
 
 This is a conservative event-ordering correction only. It does not solve the provisional MH candidate selector, supply the missing timestamped OHLC golden test, or constitute a TradingView compile result.
+
+## Golden reference — owner-confirmed screenshot (2026-12-23)
+
+The owner confirmed that every MH/ML point in the annotated XAU/USD OANDA H1 screenshot that is not crossed by a red X is correct, and every point crossed by a red X is invalid. The positive and negative examples are recorded in `docs/internal-structure-annotated-reference-2026-12-23.md`.
+
+This visual reference is now authoritative for selector development. Preserve the validated Internal Candle OHLC and zigzag implementation. Use its stopping points only as candidate inputs; do not promote every stopping point automatically. The selector must retain all un-crossed reference points and reject all red-X points, while matching the annotated MB, MC, and MC (IDM) levels/events.
+
+The screenshot does not provide exact timestamped OHLC values. Do not infer exact bar indices or wick prices from pixels. Exact anchor/price acceptance remains pending an OHLC export from the same symbol, feed, and timeframe. Until that comparison is possible, any selector implementation remains experimental.
