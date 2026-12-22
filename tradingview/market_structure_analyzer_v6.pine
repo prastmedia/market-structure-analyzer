@@ -1,0 +1,55 @@
+//@version=6
+indicator("Market Structure Analyzer — Wick Rule Prototype", shorttitle="MSA Wick Prototype", overlay=true, max_labels_count=300)
+
+// This prototype validates the owner's wick-based boundary-break rule.
+// It is NOT yet the complete automatic structure engine.
+// The reference candle is selected by a rolling bar offset so its boundaries
+// can be visually checked before automatic reference-candle selection is finalized.
+
+int referenceOffset = input.int(1, "Reference candle offset", minval=1, maxval=500)
+bool showReferenceLevels = input.bool(true, "Show reference boundaries")
+bool showBreakLabels = input.bool(true, "Show wick-break labels")
+bool enableAlerts = input.bool(true, "Enable wick-break alert conditions")
+
+bool referenceAvailable = bar_index >= referenceOffset
+float referenceHigh = referenceAvailable ? high[referenceOffset] : na
+float referenceLow = referenceAvailable ? low[referenceOffset] : na
+
+// Strict wick penetration: touching the boundary is not a break.
+// A break is detected as soon as the live candle's wick moves beyond it.
+bool wickBreakHigh = referenceAvailable and high > referenceHigh
+bool wickBreakLow = referenceAvailable and low < referenceLow
+bool bothBoundariesBroken = wickBreakHigh and wickBreakLow
+bool onlyHighBroken = wickBreakHigh and not wickBreakLow
+bool onlyLowBroken = wickBreakLow and not wickBreakHigh
+
+plot(showReferenceLevels ? referenceHigh : na, "Reference High", color=color.new(color.aqua, 0), linewidth=1, style=plot.style_linebr)
+plot(showReferenceLevels ? referenceLow : na, "Reference Low", color=color.new(color.orange, 0), linewidth=1, style=plot.style_linebr)
+
+plotshape(onlyHighBroken, title="Wick break above reference", style=shape.triangleup, location=location.abovebar, color=color.aqua, size=size.tiny, text="WICK H", textcolor=color.aqua)
+plotshape(onlyLowBroken, title="Wick break below reference", style=shape.triangledown, location=location.belowbar, color=color.orange, size=size.tiny, text="WICK L", textcolor=color.orange)
+plotshape(bothBoundariesBroken, title="Both reference boundaries broken", style=shape.diamond, location=location.abovebar, color=color.fuchsia, size=size.small, text="BOTH", textcolor=color.fuchsia)
+
+if showBreakLabels and onlyHighBroken
+    label.new(bar_index, high, "WICK BREAK\nREFERENCE HIGH", style=label.style_label_down, color=color.new(color.aqua, 10), textcolor=color.black, size=size.tiny)
+
+if showBreakLabels and onlyLowBroken
+    label.new(bar_index, low, "WICK BREAK\nREFERENCE LOW", style=label.style_label_up, color=color.new(color.orange, 10), textcolor=color.black, size=size.tiny)
+
+if showBreakLabels and bothBoundariesBroken
+    label.new(bar_index, high, "BOTH BOUNDARIES BROKEN\nPRIORITY NOT DEFINED", style=label.style_label_down, color=color.fuchsia, textcolor=color.white, size=size.tiny)
+
+alertcondition(enableAlerts and onlyHighBroken, "Wick break above reference", "Price wick broke above the selected reference candle High.")
+alertcondition(enableAlerts and onlyLowBroken, "Wick break below reference", "Price wick broke below the selected reference candle Low.")
+alertcondition(enableAlerts and bothBoundariesBroken, "Both reference boundaries broken", "Both boundaries of the selected reference candle were broken. No directional priority is assigned.")
+
+var table statusPanel = table.new(position.top_right, 2, 4, border_width=1)
+if barstate.islast
+    table.cell(statusPanel, 0, 0, "MSA PROTOTYPE", bgcolor=color.rgb(25, 35, 52), text_color=color.white)
+    table.cell(statusPanel, 1, 0, "WICK RULE", bgcolor=color.rgb(25, 35, 52), text_color=color.white)
+    table.cell(statusPanel, 0, 1, "Reference offset")
+    table.cell(statusPanel, 1, 1, str.tostring(referenceOffset))
+    table.cell(statusPanel, 0, 2, "High boundary")
+    table.cell(statusPanel, 1, 2, referenceAvailable ? str.tostring(referenceHigh, format.mintick) : "Waiting")
+    table.cell(statusPanel, 0, 3, "Low boundary")
+    table.cell(statusPanel, 1, 3, referenceAvailable ? str.tostring(referenceLow, format.mintick) : "Waiting")
