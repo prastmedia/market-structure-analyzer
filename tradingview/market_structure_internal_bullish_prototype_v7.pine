@@ -173,7 +173,19 @@ if barstate.isconfirmed and not na(lastProcessedBar) and bar_index > lastProcess
         float eventHigh = high[barsAgo]
         float eventLow = low[barsAgo]
 
-        if state == 1 and eventBar > mhBar and eventLow < mhWickLow
+        if state == 1 and eventBar > mhBar and eventLow < mhWickLow and eventHigh > mhWickHigh
+            // The same OHLC bar breaches both reference boundaries. Its intrabar
+            // order is unknowable, so it cannot establish a valid pullback trigger.
+            // Cancel this reference instead of inventing Low-break-before-High-break.
+            state := mcPending ? 4 : 0
+            mhBar := na
+            mhWickHigh := na
+            mhWickLow := na
+            mlBar := na
+            mlWickLow := na
+            pullbackStartBar := na
+
+        else if state == 1 and eventBar > mhBar and eventLow < mhWickLow
             state := 2
             pullbackStartBar := eventBar
             mlBar := eventBar
