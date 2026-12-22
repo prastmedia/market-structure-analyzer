@@ -168,3 +168,16 @@ Before the script is offered for chart testing:
 ## Prototype disposition
 
 `tradingview/market_structure_internal_bullish_prototype_v6.pine` is a rejected first-pass experiment. Rebuild the logic rather than incrementally patching its state transitions and pivot-derived MH selection. Keep it clearly marked as experimental until replaced and validated.
+
+## Owner clarification — MB placement in both Internal Structure directions
+
+The owner confirmed that the MB annotation/level belongs on the horizontal break level being penetrated, as shown by the dashed green line in the bullish illustration. This placement principle also applies when Internal Structure is in a downtrend.
+
+- Bullish Internal Structure: MH is the pullback-continuation break level; MB is placed on the level through MH that price breaks upward. ML is the pullback low.
+- Bearish Internal Structure: ML is the pullback-continuation break level; MB is placed on the level through ML that price breaks downward. MH is the pullback high.
+
+Thus MB is the break of the relevant prior internal swing level, while the opposite swing point is the pullback anchor. The MB label/line must be attached to the broken level, not to the pullback extreme and not merely to the candle's closing price.
+
+For the bearish direction, this clarification confirms the MB line's geometric placement and the role of ML as the broken level / MH as pullback high. It does not by itself authorize inventing any additional bearish candle-reference, candidate-update, MC, or IDM lifecycle details beyond the owner's separately confirmed examples and rules.
+
+All breaks remain strict wick penetrations. In an uptrend, High must exceed MH; in a downtrend, Low must fall below ML. Equality/touch is not a break.
