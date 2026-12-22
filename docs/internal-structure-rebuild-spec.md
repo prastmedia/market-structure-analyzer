@@ -263,3 +263,10 @@ Static source review is not Pine compilation. TradingView compilation and visual
 Commit `e5adb3a9fbb5d6643d290496d394cdb2891c4fe2` declares a 5,000-bar history buffer and accepts a delayed hidden pivot only when its replay window fits within that bound. A candidate outside the available replay window is rejected rather than partially replayed. This is a fail-closed safeguard against invalid historical indexing and false structural confirmation; it does not resolve candidate-MH selection.
 
 The source still requires an actual TradingView compile check. No claim of Pine compilation is made here.
+
+
+## Implementation update — continuous confirmed bullish zigzag
+
+Commit `186bfbe9ae5b37ea8285f2dfd8140c2caef280f0` retains the last confirmed ML anchor. When a later bullish pullback is confirmed by MB, the renderer connects the previous confirmed ML to the newly confirmed MH, then connects that MH to the newly confirmed ML. This prevents successive confirmed bullish legs from appearing as disconnected MH-to-ML fragments.
+
+The connecting leg is emitted only at MB confirmation, not when a provisional MH candidate first appears. This improves chart continuity but does not solve the still-provisional MH candidate selector. The result remains experimental pending OHLC comparison with the owner's fixed annotated path and TradingView compilation.
