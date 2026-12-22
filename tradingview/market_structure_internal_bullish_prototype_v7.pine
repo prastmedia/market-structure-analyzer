@@ -13,6 +13,24 @@ color mbColor = input.color(color.lime, "MB line color", group=G_VIEW)
 int lineWidth = input.int(2, "Structure width", minval=1, maxval=4, group=G_VIEW)
 int mbWidth = input.int(1, "MB width", minval=1, maxval=3, group=G_VIEW)
 
+
+// Keep drawing counts below TradingView's object ceiling. Oldest confirmed
+// drawings are removed first; calculation state is not affected.
+var array<line> internalLines = array.new_line()
+var array<label> internalLabels = array.new_label()
+
+f_keep_line(line id) =>
+    array.push(internalLines, id)
+    if array.size(internalLines) > 450
+        line.delete(array.shift(internalLines))
+    id
+
+f_keep_label(label id) =>
+    array.push(internalLabels, id)
+    if array.size(internalLabels) > 450
+        label.delete(array.shift(internalLabels))
+    id
+
 // -----------------------------------------------------------------------------
 // Hidden Internal Candle engine.
 // Reads strict wick breaks against the last effective comparison candle.
@@ -175,12 +193,12 @@ if barstate.isconfirmed and not na(lastProcessedBar) and bar_index > lastProcess
                     // Join the previous confirmed ML to this confirmed MH,
                     // then draw the MH-to-ML pullback leg.
                     if not na(lastConfirmedMlBar) and mhBar > lastConfirmedMlBar
-                        line.new(lastConfirmedMlBar, lastConfirmedMlPrice, mhBar, mhWickHigh, xloc=xloc.bar_index, color=internalColor, width=lineWidth)
-                    label.new(mhBar, mhWickHigh, "MH", xloc=xloc.bar_index, style=label.style_label_down, color=color.white, textcolor=color.black, size=size.tiny)
-                    label.new(mlBar, mlWickLow, "ML", xloc=xloc.bar_index, style=label.style_label_up, color=color.white, textcolor=color.black, size=size.tiny)
-                    line.new(mhBar, mhWickHigh, mlBar, mlWickLow, xloc=xloc.bar_index, color=internalColor, width=lineWidth)
-                    line.new(mhBar, mhWickHigh, eventBar, mhWickHigh, xloc=xloc.bar_index, color=mbColor, width=mbWidth, style=line.style_dashed)
-                    label.new(eventBar, mhWickHigh, mcPending ? "MB / IDM" : "MB", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=mbColor, textcolor=color.black, size=size.tiny)
+                        f_keep_line(line.new(lastConfirmedMlBar, lastConfirmedMlPrice, mhBar, mhWickHigh, xloc=xloc.bar_index, color=internalColor, width=lineWidth))
+                    f_keep_label(label.new(mhBar, mhWickHigh, "MH", xloc=xloc.bar_index, style=label.style_label_down, color=color.white, textcolor=color.black, size=size.tiny))
+                    f_keep_label(label.new(mlBar, mlWickLow, "ML", xloc=xloc.bar_index, style=label.style_label_up, color=color.white, textcolor=color.black, size=size.tiny))
+                    f_keep_line(line.new(mhBar, mhWickHigh, mlBar, mlWickLow, xloc=xloc.bar_index, color=internalColor, width=lineWidth))
+                    f_keep_line(line.new(mhBar, mhWickHigh, eventBar, mhWickHigh, xloc=xloc.bar_index, color=mbColor, width=mbWidth, style=line.style_dashed))
+                    f_keep_label(label.new(eventBar, mhWickHigh, mcPending ? "MB / IDM" : "MB", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=mbColor, textcolor=color.black, size=size.tiny))
                 confirmedMlBar := mlBar
                 confirmedMlLow := mlWickLow
                 lastConfirmedMlBar := mlBar
@@ -191,7 +209,7 @@ if barstate.isconfirmed and not na(lastProcessedBar) and bar_index > lastProcess
 
         else if state == 3 and not na(confirmedMlLow) and eventLow < confirmedMlLow
             if showInternal
-                label.new(eventBar, eventLow, "MC", xloc=xloc.bar_index, style=label.style_label_up, color=color.orange, textcolor=color.black, size=size.tiny)
+                f_keep_label(label.new(eventBar, eventLow, "MC", xloc=xloc.bar_index, style=label.style_label_up, color=color.orange, textcolor=color.black, size=size.tiny))
             mcPending := true
             mcEventBar := eventBar
             state := 4
