@@ -119,6 +119,10 @@ var float mlWickLow = na
 var int pullbackStartBar = na
 var int confirmedMlBar = na
 var float confirmedMlLow = na
+// Last confirmed ML is retained so successive confirmed legs form one
+// continuous visible Internal Structure zigzag rather than isolated segments.
+var int lastConfirmedMlBar = na
+var float lastConfirmedMlPrice = na
 var bool mcPending = false
 var int mcEventBar = na
 var int lastProcessedBar = na
@@ -164,6 +168,10 @@ if barstate.isconfirmed and not na(lastProcessedBar) and bar_index > lastProcess
             bool mbNow = eventBar > pullbackStartBar and not madeNewPullbackLow and eventHigh > mhWickHigh
             if mbNow
                 if showInternal
+                    // Join the previous confirmed ML to this confirmed MH,
+                    // then draw the MH-to-ML pullback leg.
+                    if not na(lastConfirmedMlBar) and mhBar > lastConfirmedMlBar
+                        line.new(lastConfirmedMlBar, lastConfirmedMlPrice, mhBar, mhWickHigh, xloc=xloc.bar_index, color=internalColor, width=lineWidth)
                     label.new(mhBar, mhWickHigh, "MH", xloc=xloc.bar_index, style=label.style_label_down, color=color.white, textcolor=color.black, size=size.tiny)
                     label.new(mlBar, mlWickLow, "ML", xloc=xloc.bar_index, style=label.style_label_up, color=color.white, textcolor=color.black, size=size.tiny)
                     line.new(mhBar, mhWickHigh, mlBar, mlWickLow, xloc=xloc.bar_index, color=internalColor, width=lineWidth)
@@ -171,6 +179,8 @@ if barstate.isconfirmed and not na(lastProcessedBar) and bar_index > lastProcess
                     label.new(eventBar, mhWickHigh, mcPending ? "MB / IDM" : "MB", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=mbColor, textcolor=color.black, size=size.tiny)
                 confirmedMlBar := mlBar
                 confirmedMlLow := mlWickLow
+                lastConfirmedMlBar := mlBar
+                lastConfirmedMlPrice := mlWickLow
                 if mcPending
                     mcPending := false
                 state := 3
