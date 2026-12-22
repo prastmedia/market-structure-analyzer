@@ -240,3 +240,19 @@ The screenshot establishes the visual distinction and target path, but it does n
 ### Candidate selector implementation rule
 
 Do not use a generic "every reversal is a swing" rule. Build a mapping stage that consumes hidden Internal Candle stopping points and accepts only the candidate candle that satisfies the fixed Internal Structure sequence. The selected candidate must be retained as the original reference candle for the full pullback attempt. Its wick boundaries remain immutable until the corresponding MB/MC lifecycle closes.
+
+
+## Implementation update — chronological OHLC replay
+
+Commit `635c88ea6725f816b220d6dcc786a1b519b5e006` adds chronological replay to the bullish prototype:
+
+- When a hidden stopping-high candidate is confirmed, the classifier starts from the candidate candle's bar index.
+- It replays each subsequent OHLC candle in chronological order through the current confirmed bar.
+- The replay can recover an earlier strict break of the candidate MH candle Low and track the true lowest Low before MB.
+- It preserves the original MH wick High as the MB threshold.
+- It rejects a bar that both makes a fresh pullback Low and breaks the MH High, because OHLC cannot establish the order of those events.
+- MC is evaluated only after the MB transition has completed on an earlier replayed bar.
+
+This is a technical correction to delayed pivot processing, not proof that candidate selection is complete. The prototype still uses a provisional hidden stopping-high as the initial/post-MC MH candidate. The owner has explicitly stated that not every Internal Candle stopping point is MH/ML; therefore this selector must still be reconciled against the fixed annotated Internal Structure path before the script can be offered as a validated chart-test build.
+
+Static source review is not Pine compilation. TradingView compilation and visual comparison remain outstanding.
