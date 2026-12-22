@@ -270,3 +270,10 @@ The source still requires an actual TradingView compile check. No claim of Pine 
 Commit `186bfbe9ae5b37ea8285f2dfd8140c2caef280f0` retains the last confirmed ML anchor. When a later bullish pullback is confirmed by MB, the renderer connects the previous confirmed ML to the newly confirmed MH, then connects that MH to the newly confirmed ML. This prevents successive confirmed bullish legs from appearing as disconnected MH-to-ML fragments.
 
 The connecting leg is emitted only at MB confirmation, not when a provisional MH candidate first appears. This improves chart continuity but does not solve the still-provisional MH candidate selector. The result remains experimental pending OHLC comparison with the owner's fixed annotated path and TradingView compilation.
+
+
+## Implementation update — bounded chart-object retention
+
+Commit `5342b99dc7f36910aae1a28313aa5f17b138ccd3` adds bounded queues for visible Internal Structure lines and labels. The script retains at most 450 line objects and 450 label objects, deleting the oldest visible drawings when a queue exceeds its limit. This keeps the script below the declared TradingView object ceilings during long chart histories; it does not alter the underlying calculation state or promote provisional candidates.
+
+Static source inspection is not a Pine compiler. Candidate selection and chart matching remain unvalidated.
